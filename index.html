@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>History Quest – Our Timeline</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1" rel="stylesheet" />
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#137fec",
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101922",
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"]
+                    },
+                },
+            },
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Lexend', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* Custom Scrollbar */
+        .scrollbar-thin::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 20px;
+        }
+        .dark .scrollbar-thin::-webkit-scrollbar-thumb {
+            background-color: #475569;
+        }
+
+        /* Drag and Drop Styles */
+        .draggable-source {
+            cursor: grab;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .draggable-source:active {
+            cursor: grabbing;
+        }
+        .dragging {
+            opacity: 0.5;
+            transform: scale(0.95);
+        }
+        
+        .drop-zone {
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .drop-zone.drag-over {
+            background-color: rgba(19, 127, 236, 0.1);
+            border-color: #137fec;
+            border-style: solid;
+        }
+
+        /* Card Styles */
+        .event-card {
+            user-select: none;
+            touch-action: none;
+        }
+        
+        /* Region Colors */
+        .region-europe { --region-color: #3b82f6; --region-bg: #eff6ff; --region-text: #1d4ed8; }
+        .region-americas { --region-color: #22c55e; --region-bg: #f0fdf4; --region-text: #15803d; }
+        .region-africa { --region-color: #f97316; --region-bg: #fff7ed; --region-text: #c2410c; }
+        .region-asia { --region-color: #a855f7; --region-bg: #faf5ff; --region-text: #7e22ce; }
+        .region-global { --region-color: #14b8a6; --region-bg: #f0fdfa; --region-text: #0f766e; }
+        
+        .dark .region-europe { --region-bg: rgba(59, 130, 246, 0.1); --region-text: #60a5fa; }
+        .dark .region-americas { --region-bg: rgba(34, 197, 94, 0.1); --region-text: #4ade80; }
+        .dark .region-africa { --region-bg: rgba(249, 115, 22, 0.1); --region-text: #fb923c; }
+        .dark .region-asia { --region-bg: rgba(168, 85, 247, 0.1); --region-text: #c084fc; }
+        .dark .region-global { --region-bg: rgba(20, 184, 166, 0.1); --region-text: #2dd4bf; }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 h-screen flex flex-col overflow-hidden">
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md p-6 transform scale-95 transition-transform duration-300">
+            <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">key</span>
+                Setup API Key
+            </h2>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mb-4">
+                To use the AI History Guide, please enter your Google Gemini API Key. This key is saved only on this device.
+            </p>
+            <form onsubmit="saveApiKey(event)">
+                <div class="mb-4">
+                    <label for="api-key-input" class="block text-xs font-bold text-slate-500 uppercase mb-1">Gemini API Key</label>
+                    <input type="password" id="api-key-input" required
+                           class="w-full px-4 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:ring-2 focus:ring-primary dark:text-white"
+                           placeholder="AIzaSy...">
+                </div>
+                <div class="flex justify-end gap-3">
+                    <button type="button" onclick="closeSettings()" class="px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg font-medium text-sm transition-colors">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-primary hover:bg-blue-600 text-white rounded-lg font-bold text-sm shadow-lg shadow-blue-500/30 transition-all">Save Key</button>
+                </div>
+            </form>
+            <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 text-center">
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-xs text-primary hover:underline flex items-center justify-center gap-1">
+                    Get a key from Google AI Studio <span class="material-symbols-outlined text-[10px]">open_in_new</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 z-20">
+        <div class="max-w-[1600px] mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="size-10 flex items-center justify-center rounded-xl bg-primary text-white shadow-lg shadow-blue-500/30">
+                    <span class="material-symbols-outlined text-[24px]">history_edu</span>
+                </div>
+                <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                    History Quest <span class="text-slate-400 font-medium mx-2">–</span> Our Timeline
+                </h1>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="openSettings()" class="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm" title="Settings">
+                    <span class="material-symbols-outlined text-[20px]">settings</span>
+                </button>
+                <button onclick="resetApp()" class="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm">
+                    <span class="material-symbols-outlined text-[20px]">restart_alt</span>
+                    Reset
+                </button>
+                <button onclick="checkOrder()" class="flex items-center gap-2 px-6 py-2 bg-primary hover:bg-blue-600 text-white rounded-lg font-bold shadow-lg shadow-blue-500/30 transition-all hover:scale-105 active:scale-95">
+                    <span class="material-symbols-outlined text-[20px]">check_circle</span>
+                    Check Order
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col overflow-hidden w-full max-w-[1600px] mx-auto p-4 md:p-6 gap-6">
+        
+        <!-- Family Anchors Section -->
+        <div class="flex-none">
+            <div class="relative">
+                <div class="absolute -top-3 left-6 bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1 border border-amber-200 dark:border-amber-700 shadow-sm z-10">
+                    <span class="material-symbols-outlined text-[16px] fill-current">star</span>
+                    Family Anchors
+                </div>
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 pt-7 border-2 border-dashed border-amber-200 dark:border-amber-800/50 flex flex-col lg:flex-row gap-6 shadow-sm">
+                    
+                    <!-- Anchor Card 1 -->
+                    <div class="flex-1 flex gap-4 items-center bg-slate-50 dark:bg-slate-700/30 p-3 rounded-xl border border-slate-100 dark:border-slate-700">
+                        <div class="size-16 rounded-lg bg-slate-200 dark:bg-slate-600 shrink-0 overflow-hidden flex items-center justify-center text-2xl">🇺🇸</div>
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 px-2 py-0.5 rounded text-xs font-bold">1861-1865</span>
+                            </div>
+                            <h3 class="text-base font-bold text-slate-900 dark:text-white leading-tight">US Civil War</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Conflict ending slavery.</p>
+                        </div>
+                    </div>
+
+                    <!-- Anchor Card 2 -->
+                    <div class="flex-1 flex gap-4 items-center bg-slate-50 dark:bg-slate-700/30 p-3 rounded-xl border border-slate-100 dark:border-slate-700">
+                        <div class="size-16 rounded-lg bg-slate-200 dark:bg-slate-600 shrink-0 overflow-hidden flex items-center justify-center text-2xl">📜</div>
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 px-2 py-0.5 rounded text-xs font-bold">1863</span>
+                            </div>
+                            <h3 class="text-base font-bold text-slate-900 dark:text-white leading-tight">Emancipation Proclamation</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Lincoln frees slaves.</p>
+                        </div>
+                    </div>
+
+                    <!-- Family Note -->
+                    <div class="flex-[1.5] bg-amber-50 dark:bg-slate-700/50 rounded-xl p-4 relative group flex flex-col justify-center border border-amber-100 dark:border-amber-900/30">
+                        <label class="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider mb-1 flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[14px]">edit_note</span> Family Note
+                        </label>
+                        <div class="flex gap-2">
+                            <p id="family-note" class="text-sm text-slate-700 dark:text-slate-300 italic font-medium w-full outline-none bg-transparent resize-none leading-snug" contenteditable="true">
+                                "Great-great grandpa fought for the Union. Remember the Gettysburg Address!"
+                            </p>
+                            <span class="material-symbols-outlined text-amber-300 group-hover:text-amber-500 cursor-pointer text-sm">edit</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Timeline Drop Zone -->
+        <div class="flex-1 flex flex-col min-h-0 bg-slate-100 dark:bg-black/20 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden relative">
+            <div class="absolute top-4 left-6 z-10 bg-white/80 dark:bg-slate-800/80 backdrop-blur px-3 py-1 rounded-lg text-xs font-bold text-slate-500 uppercase tracking-wider shadow-sm border border-slate-200 dark:border-slate-700">
+                Timeline Drop Zone
+            </div>
+            
+            <!-- Timeline Background Line & Markers -->
+            <div class="absolute inset-0 flex items-center pointer-events-none">
+                <div class="w-full h-1 bg-slate-300 dark:bg-slate-700 relative mx-12">
+                    <!-- Markers -->
+                    <div class="absolute top-1/2 left-[0%] -translate-y-1/2 w-3 h-3 rounded-full bg-slate-400 dark:bg-slate-600"></div>
+                    <div class="absolute top-1/2 left-[25%] -translate-y-1/2 w-3 h-3 rounded-full bg-slate-400 dark:bg-slate-600"></div>
+                    <div class="absolute top-1/2 left-[50%] -translate-y-1/2 w-3 h-3 rounded-full bg-slate-400 dark:bg-slate-600"></div>
+                    <div class="absolute top-1/2 left-[75%] -translate-y-1/2 w-3 h-3 rounded-full bg-slate-400 dark:bg-slate-600"></div>
+                    <div class="absolute top-1/2 left-[100%] -translate-y-1/2 w-3 h-3 rounded-full bg-slate-400 dark:bg-slate-600"></div>
+                </div>
+            </div>
+            
+            <!-- Year Labels -->
+            <div class="absolute inset-x-0 bottom-1/2 translate-y-16 flex justify-between px-8 pointer-events-none opacity-30">
+                <span class="text-4xl font-bold text-slate-400">1750</span>
+                <span class="text-4xl font-bold text-slate-400">1800</span>
+                <span class="text-4xl font-bold text-slate-400">1850</span>
+                <span class="text-4xl font-bold text-slate-400">1900</span>
+            </div>
+
+            <!-- Drop Area -->
+            <div id="timeline-container" 
+                 class="flex-1 overflow-x-auto overflow-y-hidden flex items-center px-8 gap-4 pt-8 pb-4 scrollbar-thin drop-zone relative z-0"
+                 ondragover="handleDragOver(event)" 
+                 ondrop="handleDrop(event, 'timeline')">
+                 
+                 <!-- Placeholder Text -->
+                 <div id="timeline-placeholder" class="absolute inset-0 flex items-center justify-center pointer-events-none text-slate-400 font-medium text-sm">
+                    Drag cards here to build your timeline
+                 </div>
+            </div>
+        </div>
+
+        <!-- Bottom Buckets -->
+        <div class="flex-none h-64 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 rounded-t-2xl shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col">
+            <div class="px-6 py-2 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/50">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Events to Sort</h3>
+            </div>
+            <div class="flex-1 overflow-x-auto">
+                <div class="flex h-full min-w-max divide-x divide-slate-100 dark:divide-slate-800">
+                    
+                    <!-- Europe Bucket -->
+                    <div class="w-64 p-3 flex flex-col gap-2 bg-blue-50/30 dark:bg-blue-900/10 drop-zone"
+                         ondragover="handleDragOver(event)" 
+                         ondrop="handleDrop(event, 'Europe')">
+                        <div class="flex items-center gap-2 mb-1 px-1">
+                            <div class="size-6 rounded bg-blue-100 text-blue-600 flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">euro_symbol</span></div>
+                            <span class="text-xs font-bold text-slate-500 uppercase">Europe</span>
+                        </div>
+                        <div id="bucket-Europe" class="flex-1 flex flex-col gap-2 overflow-y-auto scrollbar-thin pr-1"></div>
+                    </div>
+
+                    <!-- Americas Bucket -->
+                    <div class="w-64 p-3 flex flex-col gap-2 bg-green-50/30 dark:bg-green-900/10 drop-zone"
+                         ondragover="handleDragOver(event)" 
+                         ondrop="handleDrop(event, 'Americas')">
+                        <div class="flex items-center gap-2 mb-1 px-1">
+                            <div class="size-6 rounded bg-green-100 text-green-600 flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">public</span></div>
+                            <span class="text-xs font-bold text-slate-500 uppercase">Americas</span>
+                        </div>
+                        <div id="bucket-Americas" class="flex-1 flex flex-col gap-2 overflow-y-auto scrollbar-thin pr-1"></div>
+                    </div>
+
+                    <!-- Africa Bucket -->
+                    <div class="w-64 p-3 flex flex-col gap-2 bg-orange-50/30 dark:bg-orange-900/10 drop-zone"
+                         ondragover="handleDragOver(event)" 
+                         ondrop="handleDrop(event, 'Africa')">
+                        <div class="flex items-center gap-2 mb-1 px-1">
+                            <div class="size-6 rounded bg-orange-100 text-orange-600 flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">globe_uk</span></div>
+                            <span class="text-xs font-bold text-slate-500 uppercase">Africa</span>
+                        </div>
+                        <div id="bucket-Africa" class="flex-1 flex flex-col gap-2 overflow-y-auto scrollbar-thin pr-1"></div>
+                    </div>
+
+                    <!-- Asia/Pacific Bucket -->
+                    <div class="w-64 p-3 flex flex-col gap-2 bg-purple-50/30 dark:bg-purple-900/10 drop-zone"
+                         ondragover="handleDragOver(event)" 
+                         ondrop="handleDrop(event, 'Asia/Pacific')">
+                        <div class="flex items-center gap-2 mb-1 px-1">
+                            <div class="size-6 rounded bg-purple-100 text-purple-600 flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">temple_buddhist</span></div>
+                            <span class="text-xs font-bold text-slate-500 uppercase">Asia/Pacific</span>
+                        </div>
+                        <div id="bucket-Asia/Pacific" class="flex-1 flex flex-col gap-2 overflow-y-auto scrollbar-thin pr-1"></div>
+                    </div>
+
+                    <!-- Global/Ideas Bucket -->
+                    <div class="w-64 p-3 flex flex-col gap-2 bg-teal-50/30 dark:bg-teal-900/10 drop-zone"
+                         ondragover="handleDragOver(event)" 
+                         ondrop="handleDrop(event, 'Global/Ideas')">
+                        <div class="flex items-center gap-2 mb-1 px-1">
+                            <div class="size-6 rounded bg-teal-100 text-teal-600 flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">lightbulb</span></div>
+                            <span class="text-xs font-bold text-slate-500 uppercase">Global/Ideas</span>
+                        </div>
+                        <div id="bucket-Global/Ideas" class="flex-1 flex flex-col gap-2 overflow-y-auto scrollbar-thin pr-1"></div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    <!-- Chat Widget -->
+    <div id="chat-widget" class="fixed bottom-6 right-6 z-50 flex flex-col items-end pointer-events-none">
+        <!-- Chat Window (Hidden by default) -->
+        <div id="chat-window" class="mb-4 w-80 md:w-96 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-auto hidden flex flex-col h-[500px]">
+            <!-- Header -->
+            <div class="bg-primary p-4 flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-2 text-white">
+                    <span class="material-symbols-outlined">psychology</span>
+                    <h3 class="font-bold">History Guide</h3>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button onclick="clearChat()" class="text-white/80 hover:text-white transition-colors p-1 rounded hover:bg-white/10" title="Clear Chat History">
+                        <span class="material-symbols-outlined text-sm">delete</span>
+                    </button>
+                    <button onclick="toggleChat()" class="text-white/80 hover:text-white transition-colors p-1 rounded hover:bg-white/10">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Messages Area -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50 dark:bg-slate-950 scrollbar-thin">
+                <!-- Welcome Message will be injected by JS if history is empty -->
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-3 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 shrink-0">
+                <form onsubmit="handleChatSubmit(event)" class="relative">
+                    <input type="text" id="chat-input" 
+                           class="w-full pl-4 pr-12 py-3 bg-slate-100 dark:bg-slate-800 border-0 rounded-xl text-sm focus:ring-2 focus:ring-primary dark:text-white placeholder-slate-400"
+                           placeholder="Ask a question..." autocomplete="off">
+                    <button type="submit" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-primary text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" id="send-btn">
+                        <span class="material-symbols-outlined text-[18px] block">send</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Toggle Button -->
+        <button onclick="toggleChat()" class="pointer-events-auto size-14 bg-primary hover:bg-blue-600 text-white rounded-full shadow-lg shadow-blue-500/30 flex items-center justify-center transition-transform hover:scale-105 active:scale-95 group">
+            <span class="material-symbols-outlined text-2xl group-hover:rotate-12 transition-transform">chat_bubble</span>
+        </button>
+    </div>
+
+    </main>
+
+    <!-- Import Map for CDN support -->
+    <script type="importmap">
+    {
+        "imports": {
+            "@google/genai": "https://esm.run/@google/genai"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import { GoogleGenAI } from "@google/genai";
+
+        const model = "gemini-3-flash-preview";
+
+        // --- API Key Management ---
+        function getApiKey() {
+            return localStorage.getItem('gemini_api_key');
+        }
+
+        window.openSettings = function() {
+            const modal = document.getElementById('settings-modal');
+            const input = document.getElementById('api-key-input');
+            input.value = getApiKey() || '';
+            
+            modal.classList.remove('hidden');
+            // Small delay to allow display:block to apply before opacity transition
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('div').classList.remove('scale-95');
+            }, 10);
+        }
+
+        window.closeSettings = function() {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('div').classList.add('scale-95');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        window.saveApiKey = function(e) {
+            e.preventDefault();
+            const key = document.getElementById('api-key-input').value.trim();
+            if (key) {
+                localStorage.setItem('gemini_api_key', key);
+                closeSettings();
+                alert("API Key saved!");
+            }
+        }
+
+        // --- Data ---
+        const events = [
+            // Prompt Events
+            { id: 'e_7yw',  title: 'Seven Years’ War / French and Indian War', years: '1756–1763', yearNumeric: 1756, region: 'Europe' },
+            { id: 'e_spin', title: 'Spinning Jenny invented',                 years: '1767',       yearNumeric: 1767, region: 'Europe' },
+            { id: 'e_1776_us', title: 'Declaration of Independence', years: '1776', yearNumeric: 1776, region: 'Americas' },
+            
+            // Image/Mockup Events (Europe)
+            { id: 'e_vienna', title: 'Congress of Vienna', years: '1815', yearNumeric: 1815, region: 'Europe' },
+            { id: 'e_greek', title: 'Greek Independence', years: '1821', yearNumeric: 1821, region: 'Europe' },
+            { id: 'e_1848', title: 'Revolutions of 1848', years: '1848', yearNumeric: 1848, region: 'Europe' },
+            { id: 'e_serfs', title: 'Emancipation of Serfs in Russia', years: '1861', yearNumeric: 1861, region: 'Europe' },
+            { id: 'e_german', title: 'German Unification', years: '1871', yearNumeric: 1871, region: 'Europe' },
+
+            // Image/Mockup Events (Americas)
+            { id: 'e_haiti', title: 'Haitian Revolution', years: '1804', yearNumeric: 1804, region: 'Americas' },
+            { id: 'e_mexico', title: 'Mexican Independence', years: '1821', yearNumeric: 1821, region: 'Americas' },
+            { id: 'e_monroe', title: 'Monroe Doctrine', years: '1823', yearNumeric: 1823, region: 'Americas' },
+
+            // Image/Mockup Events (Africa)
+            { id: 'e_zulu', title: 'Zulu Kingdom Peak', years: '1818', yearNumeric: 1818, region: 'Africa' },
+            { id: 'e_suez', title: 'Suez Canal Opens', years: '1869', yearNumeric: 1869, region: 'Africa' },
+            { id: 'e_scramble', title: 'Scramble for Africa', years: '1884', yearNumeric: 1884, region: 'Africa' },
+            { id: 'e_adwa', title: 'Battle of Adwa', years: '1896', yearNumeric: 1896, region: 'Africa' },
+
+            // Image/Mockup Events (Asia/Pacific)
+            { id: 'e_opium', title: 'Opium Wars Begin', years: '1839', yearNumeric: 1839, region: 'Asia/Pacific' },
+            { id: 'e_sepoy', title: 'Sepoy Mutiny', years: '1857', yearNumeric: 1857, region: 'Asia/Pacific' },
+            { id: 'e_meiji', title: 'Meiji Restoration', years: '1868', yearNumeric: 1868, region: 'Asia/Pacific' },
+            { id: 'e_boxer', title: 'Boxer Rebellion', years: '1899', yearNumeric: 1899, region: 'Asia/Pacific' },
+
+            // Image/Mockup Events (Global/Ideas)
+            { id: 'e_communist', title: 'Communist Manifesto', years: '1848', yearNumeric: 1848, region: 'Global/Ideas' },
+            { id: 'e_origin', title: 'Origin of Species', years: '1859', yearNumeric: 1859, region: 'Global/Ideas' }
+        ];
+
+        // --- State ---
+        let placedEvents = []; // Array of event IDs in the timeline
+        let chatHistory = []; // Array of chat messages { text, sender }
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderBuckets();
+            renderTimeline();
+            loadChatHistory();
+            
+            if (!getApiKey()) {
+                setTimeout(openSettings, 500);
+            }
+        });
+
+        // --- Rendering ---
+        function getRegionClass(region) {
+            switch(region) {
+                case 'Europe': return 'region-europe';
+                case 'Americas': return 'region-americas';
+                case 'Africa': return 'region-africa';
+                case 'Asia/Pacific': return 'region-asia';
+                case 'Global/Ideas': return 'region-global';
+                default: return 'region-global';
+            }
+        }
+        
+        // ... (createCardHTML, renderBuckets, renderTimeline, drag/drop functions remain the same) ...
+
+        // --- Chat Logic ---
+        function loadChatHistory() {
+            const savedHistory = localStorage.getItem('historyQuestChat');
+            if (savedHistory) {
+                chatHistory = JSON.parse(savedHistory);
+                const container = document.getElementById('chat-messages');
+                container.innerHTML = '';
+                chatHistory.forEach(msg => {
+                    renderChatMessage(msg.text, msg.sender);
+                });
+            } else {
+                // Default welcome message
+                const welcomeMsg = "Hi! I'm your AI History Guide for 10th Grade World History. I can help you analyze these events, understand their causes and effects, or give you hints about the timeline. What are you studying?";
+                addChatMessage(welcomeMsg, 'ai');
+            }
+        }
+
+        function saveChatHistory() {
+            localStorage.setItem('historyQuestChat', JSON.stringify(chatHistory));
+        }
+
+        window.clearChat = function() {
+            if (confirm("Clear chat history?")) {
+                chatHistory = [];
+                localStorage.removeItem('historyQuestChat');
+                document.getElementById('chat-messages').innerHTML = '';
+                const welcomeMsg = "Chat cleared. Ready for your next question!";
+                addChatMessage(welcomeMsg, 'ai');
+            }
+        }
+
+        window.toggleChat = function() {
+            const chatWindow = document.getElementById('chat-window');
+            chatWindow.classList.toggle('hidden');
+            chatWindow.classList.toggle('opacity-0');
+            chatWindow.classList.toggle('translate-y-4');
+            
+            if (!chatWindow.classList.contains('hidden')) {
+                setTimeout(() => document.getElementById('chat-input').focus(), 100);
+            }
+        }
+
+        window.handleChatSubmit = async function(e) {
+            e.preventDefault();
+            
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                alert("Please set your Gemini API Key in Settings first.");
+                openSettings();
+                return;
+            }
+
+            const inputEl = document.getElementById('chat-input');
+            const message = inputEl.value.trim();
+            if (!message) return;
+
+            // Add User Message
+            addChatMessage(message, 'user');
+            inputEl.value = '';
+            
+            // Disable input while loading
+            inputEl.disabled = true;
+            document.getElementById('send-btn').disabled = true;
+
+            try {
+                // Initialize Gemini with stored key
+                const ai = new GoogleGenAI({ apiKey: apiKey });
+
+                // Construct context
+                const placedEventsData = placedEvents.map(id => {
+                    const ev = events.find(e => e.id === id);
+                    return `${ev.title} (${ev.years})`;
+                }).join(', ');
+                
+                const context = `
+                    Current Timeline Events (in order placed by student): ${placedEventsData || "None yet"}.
+                    All Available Events: ${events.map(e => e.title).join(', ')}.
+                    Student Question: ${message}
+                `;
+
+                const systemInstruction = "You are a knowledgeable history tutor for a 10th grade student. Provide clear, accurate explanations suitable for a high school curriculum. When asked about the timeline, guide the student with reasoning based on cause-and-effect relationships rather than just giving the answer. Focus on historical significance and context.";
+
+                const response = await ai.models.generateContent({
+                    model: model,
+                    contents: [
+                        { role: "user", parts: [{ text: context }] }
+                    ],
+                    config: {
+                        systemInstruction: systemInstruction,
+                    }
+                });
+
+                const reply = response.text;
+                addChatMessage(reply, 'ai');
+
+            } catch (error) {
+                console.error("Gemini Error:", error);
+                if (error.message.includes("API key")) {
+                    addChatMessage("Error: Invalid API Key. Please check your settings.", 'ai');
+                    openSettings();
+                } else {
+                    addChatMessage("I encountered an error processing your request. Please try again.", 'ai');
+                }
+            } finally {
+                inputEl.disabled = false;
+                document.getElementById('send-btn').disabled = false;
+                inputEl.focus();
+            }
+        }
+
+        function addChatMessage(text, sender) {
+            chatHistory.push({ text, sender });
+            saveChatHistory();
+            renderChatMessage(text, sender);
+        }
+
+        function renderChatMessage(text, sender) {
+            const container = document.getElementById('chat-messages');
+            const isAI = sender === 'ai';
+            
+            const html = `
+                <div class="flex gap-3 ${isAI ? '' : 'flex-row-reverse'}">
+                    <div class="size-8 rounded-full ${isAI ? 'bg-primary/10 text-primary' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'} flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-sm">${isAI ? 'smart_toy' : 'person'}</span>
+                    </div>
+                    <div class="${isAI ? 'bg-white dark:bg-slate-800 rounded-tl-none border-slate-100 dark:border-slate-700' : 'bg-primary text-white rounded-tr-none'} p-3 rounded-2xl border shadow-sm text-sm max-w-[85%]">
+                        ${text}
+                    </div>
+                </div>
+            `;
+            
+            container.insertAdjacentHTML('beforeend', html);
+            container.scrollTop = container.scrollHeight;
+        }
+        function createCardHTML(event, isTimeline = false) {
+            const regionClass = getRegionClass(event.region);
+            
+            if (isTimeline) {
+                // Timeline Card Style (Larger, more detailed)
+                return `
+                    <div id="${event.id}" 
+                         draggable="true" 
+                         ondragstart="handleDragStart(event)"
+                         class="event-card shrink-0 w-64 bg-white dark:bg-slate-800 rounded-xl shadow-md hover:shadow-xl transition-all cursor-grab active:cursor-grabbing border-t-4 border-[var(--region-color)] ring-1 ring-slate-200 dark:ring-slate-700 group ${regionClass}"
+                         style="border-color: var(--region-color);">
+                        <div class="p-3">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--region-text);">${event.region}</span>
+                                <span class="material-symbols-outlined text-[16px] text-slate-300" id="status-${event.id}">drag_indicator</span>
+                            </div>
+                            <h4 class="text-sm font-bold text-slate-900 dark:text-white leading-tight mb-2 min-h-[2.5em]">${event.title}</h4>
+                            <span class="inline-block bg-slate-100 dark:bg-slate-700 px-2 py-0.5 rounded text-xs font-bold text-slate-600 dark:text-slate-300">${event.years}</span>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Bucket Card Style (Compact)
+                return `
+                    <div id="${event.id}" 
+                         draggable="true" 
+                         ondragstart="handleDragStart(event)"
+                         class="event-card bg-white dark:bg-slate-800 p-2 rounded border border-slate-200 dark:border-slate-700 shadow-sm hover:border-[var(--region-color)] cursor-grab active:cursor-grabbing flex gap-2 items-center draggable-source ${regionClass}">
+                        <div class="h-8 w-8 rounded flex items-center justify-center text-xs font-bold" style="background-color: var(--region-bg); color: var(--region-text);">
+                            ${event.yearNumeric}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">${event.title}</div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function renderBuckets() {
+            // Clear buckets
+            ['Europe', 'Americas', 'Africa', 'Asia/Pacific', 'Global/Ideas'].forEach(region => {
+                const el = document.getElementById(`bucket-${region}`);
+                if(el) el.innerHTML = '';
+            });
+
+            // Populate buckets
+            events.forEach(event => {
+                if (!placedEvents.includes(event.id)) {
+                    const bucketId = `bucket-${event.region}`;
+                    const bucketEl = document.getElementById(bucketId);
+                    if (bucketEl) {
+                        bucketEl.innerHTML += createCardHTML(event, false);
+                    }
+                }
+            });
+        }
+
+        function renderTimeline() {
+            const container = document.getElementById('timeline-container');
+            const placeholder = document.getElementById('timeline-placeholder');
+            
+            // Keep the placeholder, remove cards
+            const cards = container.querySelectorAll('.event-card');
+            cards.forEach(card => card.remove());
+
+            if (placedEvents.length === 0) {
+                placeholder.style.display = 'flex';
+            } else {
+                placeholder.style.display = 'none';
+                placedEvents.forEach(eventId => {
+                    const event = events.find(e => e.id === eventId);
+                    if (event) {
+                        const wrapper = document.createElement('div');
+                        wrapper.innerHTML = createCardHTML(event, true);
+                        container.appendChild(wrapper.firstElementChild);
+                    }
+                });
+            }
+        }
+
+        // --- Drag and Drop Logic ---
+        let draggedEventId = null;
+
+        // Expose to window for HTML attributes
+        window.handleDragStart = function(e) {
+            draggedEventId = e.target.id;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', e.target.id);
+            e.target.classList.add('dragging');
+        }
+
+        window.handleDragOver = function(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            e.currentTarget.classList.add('drag-over');
+        }
+        
+        // Remove drag-over styling when leaving
+        document.addEventListener('dragleave', (e) => {
+            if (e.target.classList && e.target.classList.contains('drop-zone')) {
+                e.target.classList.remove('drag-over');
+            }
+        });
+
+        window.handleDrop = function(e, targetZone) {
+            e.preventDefault();
+            const dropZone = e.currentTarget;
+            dropZone.classList.remove('drag-over');
+            
+            const eventId = e.dataTransfer.getData('text/plain');
+            const event = events.find(ev => ev.id === eventId);
+            
+            if (!event) return;
+
+            if (targetZone === 'timeline') {
+                if (!placedEvents.includes(eventId)) {
+                    placedEvents.push(eventId);
+                }
+            } else {
+                if (targetZone === event.region) {
+                    placedEvents = placedEvents.filter(id => id !== eventId);
+                } else {
+                    placedEvents = placedEvents.filter(id => id !== eventId);
+                }
+            }
+
+            renderBuckets();
+            renderTimeline();
+        }
+
+        // --- Actions ---
+        window.resetApp = function() {
+            placedEvents = [];
+            renderBuckets();
+            renderTimeline();
+            
+            document.querySelectorAll('[id^="status-"]').forEach(el => {
+                el.textContent = 'drag_indicator';
+                el.className = 'material-symbols-outlined text-[16px] text-slate-300';
+            });
+        }
+
+        window.checkOrder = function() {
+            if (placedEvents.length < 2) {
+                alert("Place at least two events to check order.");
+                return;
+            }
+
+            const currentOrder = placedEvents.map(id => events.find(e => e.id === id));
+            let isCorrect = true;
+
+            for (let i = 0; i < currentOrder.length - 1; i++) {
+                const current = currentOrder[i];
+                const next = currentOrder[i+1];
+                const statusEl = document.getElementById(`status-${current.id}`);
+                
+                if (current.yearNumeric <= next.yearNumeric) {
+                    if (statusEl) {
+                        statusEl.textContent = 'check_circle';
+                        statusEl.className = 'material-symbols-outlined text-[16px] text-green-500';
+                    }
+                } else {
+                    isCorrect = false;
+                    if (statusEl) {
+                        statusEl.textContent = 'error';
+                        statusEl.className = 'material-symbols-outlined text-[16px] text-red-500';
+                    }
+                }
+            }
+            
+            // Check last one logic (simplified for visual feedback)
+            const lastEvent = currentOrder[currentOrder.length - 1];
+            const lastStatusEl = document.getElementById(`status-${lastEvent.id}`);
+            
+            // Re-run full check for visual consistency
+            for (let i = 0; i < currentOrder.length; i++) {
+                const item = currentOrder[i];
+                const statusEl = document.getElementById(`status-${item.id}`);
+                
+                if (i < currentOrder.length - 1 && item.yearNumeric > currentOrder[i+1].yearNumeric) {
+                     if (statusEl) {
+                        statusEl.textContent = 'error';
+                        statusEl.className = 'material-symbols-outlined text-[16px] text-red-500';
+                    }
+                } else if (i > 0 && item.yearNumeric < currentOrder[i-1].yearNumeric) {
+                    if (statusEl) {
+                        statusEl.textContent = 'error';
+                        statusEl.className = 'material-symbols-outlined text-[16px] text-red-500';
+                    }
+                } else {
+                     if (statusEl) {
+                        statusEl.textContent = 'check_circle';
+                        statusEl.className = 'material-symbols-outlined text-[16px] text-green-500';
+                    }
+                }
+            }
+        }
+
+        // --- Chat Logic ---
+        // (Moved above)
+    </script>
+</body>
+</html>
+
